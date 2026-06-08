@@ -98,7 +98,7 @@ EcoCycleFinal4/
 
 1. **Cloner le dépôt**
    ```bash
-   git clone https://github.com/farahbenasker9-star/Esprit-applicationcpp-2A4-2526-Ecocycle.git
+   git clone https://github.com/hedil1711/Esprit-applicationcpp-2A4-2526-Ecocycle.git
    cd EcoCycleApp
    ```
 
