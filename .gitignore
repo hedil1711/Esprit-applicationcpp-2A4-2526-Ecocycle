@@ -1,0 +1,189 @@
+# ============================================================
+#  .gitignore — EcoCycleApp (Qt 6 / C++ / Python / Arduino)
+#  Généré automatiquement — ESPRIT 2025/2026
+# ============================================================
+
+
+# ──────────────────────────────────────────────
+#  1. DOSSIER DE BUILD Qt (qmake / CMake)
+# ──────────────────────────────────────────────
+build/
+build-*/
+*-build/
+release/
+debug/
+
+# Fichiers générés par qmake
+Makefile
+Makefile.Debug
+Makefile.Release
+.qmake.stash
+.qmake.cache
+object_script.*
+
+# Fichiers générés par moc / uic / rcc
+moc_*.cpp
+moc_*.o
+moc_predefs.h
+ui_*.h
+qrc_*.cpp
+qrc_*.o
+
+# Fichiers objets & bibliothèques compilés
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dll
+*.dylib
+*.exp
+*.pdb
+*.ilk
+
+# Exécutables Windows
+*.exe
+*.out
+*.app
+
+# ──────────────────────────────────────────────
+#  2. CONFIGURATION Qt CREATOR (locale / perso)
+# ──────────────────────────────────────────────
+*.pro.user
+*.pro.user.*
+*.qbs.user
+*.qbs.user.*
+*.pri.user
+.qtcreator/
+.qtc_clangd/
+
+# ──────────────────────────────────────────────
+#  3. FICHIERS GÉNÉRÉS À L'EXÉCUTION
+# ──────────────────────────────────────────────
+
+# Contrats PDF générés dynamiquement
+dossier_contrats/
+
+# Exports / rapports
+Liste_Clients.pdf
+Liste_Employes.pdf
+*.pdf
+
+# CSV / logs d'historique générés
+historique_ecocycle.csv
+*.csv
+*.log
+
+# Fichiers temporaires Arduino
+ai_hand_tracker.txt
+
+# ──────────────────────────────────────────────
+#  4. PYTHON (face_recognition / OpenCV)
+# ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.Python
+*.egg
+*.egg-info/
+dist/
+eggs/
+.eggs/
+pip-wheel-metadata/
+.venv/
+venv/
+env/
+.env/
+
+# ──────────────────────────────────────────────
+#  5. PHOTOS DE RECONNAISSANCE FACIALE
+#     (données biométriques sensibles)
+# ──────────────────────────────────────────────
+face_auth/images/
+**/face_auth/images/
+
+# ──────────────────────────────────────────────
+#  6. VARIABLES D'ENVIRONNEMENT & SECRETS
+# ──────────────────────────────────────────────
+.env
+.env.*
+*.key
+secrets.h
+config_local.*
+
+# API keys Word Document Configuration
+config_keys.docx
+
+# ──────────────────────────────────────────────
+#  7. SYSTÈME D'EXPLOITATION
+# ──────────────────────────────────────────────
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+.fuse_hidden*
+.Trash-*
+.nfs*
+
+# ──────────────────────────────────────────────
+#  8. ÉDITEURS & IDES
+# ──────────────────────────────────────────────
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# CLion / JetBrains
+.idea/
+cmake-build-*/
+
+# Visual Studio
+*.VC.db
+*.VC.opendb
+*.vcxproj.user
+ipch/
+
+# Vim / Emacs
+*.swp
+*.swo
+*.bak
+*~
+\#*\#
+.\#*
+
+# ──────────────────────────────────────────────
+#  9. CMake (si migration future)
+# ──────────────────────────────────────────────
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+_deps/
+
+# ──────────────────────────────────────────────
+#  10. ARCHIVES & FICHIERS COMPRESSÉS
+# ──────────────────────────────────────────────
+*.zip
+*.tar
+*.tar.gz
+*.tar.bz2
+*.rar
+*.7z

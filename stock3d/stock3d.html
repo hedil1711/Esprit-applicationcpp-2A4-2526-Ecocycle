@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Simulation 3D Dépôt — EcoCycle</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;color:#c9d1d9;font-family:'Segoe UI',Arial,sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+#topbar{background:#161b22;border-bottom:1px solid #30363d;padding:8px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;flex-wrap:wrap}
+#topbar h1{font-size:14px;color:#58a6ff;font-weight:700;margin-right:8px}
+.badge{padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600}
+.b-total{background:#21262d;color:#c9d1d9}
+.b-dispo{background:#1a7f37;color:#3fb950}
+.b-vendu{background:#8b1a1a;color:#f85149}
+.b-resa{background:#7d4e00;color:#e3b341}
+.b-taux{background:#0d419d;color:#79c0ff;margin-left:auto}
+#toolbar{background:#161b22;border-bottom:1px solid #21262d;padding:6px 14px;display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+.filter-btn{background:#21262d;color:#8b949e;border:1px solid #30363d;border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;transition:all .15s}
+.filter-btn.active,.filter-btn:hover{background:#1f6feb;color:#fff;border-color:#1f6feb}
+select{background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer}
+#zoom-wrap{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:#8b949e}
+input[type=range]{width:100px;accent-color:#1f6feb}
+#legend{display:flex;gap:12px;align-items:center;padding:5px 14px;background:#0d1117;border-bottom:1px solid #21262d;flex-shrink:0}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#8b949e}
+.leg-dot{width:12px;height:12px;border-radius:3px}
+#canvas-wrap{flex:1;position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#tooltip{position:absolute;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px 14px;font-size:12px;pointer-events:none;display:none;z-index:100;max-width:220px;line-height:1.7}
+#tooltip .tt-id{color:#58a6ff;font-weight:700;font-size:13px}
+#tooltip .tt-status{font-weight:600}
+#tooltip .s-dispo{color:#3fb950}
+#tooltip .s-vendu{color:#f85149}
+#tooltip .s-resa{color:#e3b341}
+#tooltip .s-bleu{color:#79c0ff}
+#detail-panel{position:absolute;bottom:0;left:0;right:0;background:#161b22;border-top:2px solid #30363d;padding:12px 20px;display:none;z-index:50;animation:slideup .2s ease}
+@keyframes slideup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+#detail-panel h3{color:#58a6ff;font-size:14px;margin-bottom:8px}
+#detail-panel .dp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+.dp-item{background:#21262d;border-radius:6px;padding:6px 10px}
+.dp-label{font-size:10px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px}
+.dp-value{font-size:13px;color:#c9d1d9;font-weight:600}
+#btn-close-panel{position:absolute;top:10px;right:16px;background:transparent;border:none;color:#8b949e;font-size:18px;cursor:pointer}
+#overlay{position:absolute;inset:0;background:#0d1117;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200}
+.spinner{width:48px;height:48px;border:4px solid #21262d;border-top-color:#1f6feb;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#overlay p{color:#8b949e;font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1>🏭 Dépôt EcoCycle</h1>
+  <span class="badge b-total">Total : <b id="cnt-total">0</b></span>
+  <span class="badge b-dispo">Disponible : <b id="cnt-dispo">0</b></span>
+  <span class="badge b-vendu">Vendu : <b id="cnt-vendu">0</b></span>
+  <span class="badge b-resa">Réservé : <b id="cnt-resa">0</b></span>
+  <span class="badge b-taux">Taux dispo : <b id="taux">0</b>%</span>
+</div>
+
+<div id="toolbar">
+  <span style="font-size:12px;color:#8b949e">Filtre :</span>
+  <button class="filter-btn active" data-status="all">Tous</button>
+  <button class="filter-btn" data-status="Disponible">Disponible</button>
+  <button class="filter-btn" data-status="Vendu">Vendu</button>
+  <button class="filter-btn" data-status="Réservé">Réservé</button>
+  <select id="sel-type"><option value="all">Tous types</option></select>
+  <select id="sel-allee"><option value="all">Toutes allées</option></select>
+  <div id="zoom-wrap">🔍 Zoom<input type="range" id="zoom-slider" min="30" max="200" value="100"></div>
+</div>
+
+<div id="legend">
+  <div class="leg"><div class="leg-dot" style="background:#3fb950"></div>Disponible</div>
+  <div class="leg"><div class="leg-dot" style="background:#f85149"></div>Vendu</div>
+  <div class="leg"><div class="leg-dot" style="background:#e3b341"></div>Réservé</div>
+  <div class="leg"><div class="leg-dot" style="background:#388bfd"></div>Sans client</div>
+  <div class="leg"><div class="leg-dot" style="background:#30363d"></div>Vide</div>
+</div>
+
+<div id="canvas-wrap">
+  <canvas id="c"></canvas>
+  <div id="tooltip"></div>
+  <div id="detail-panel">
+    <button id="btn-close-panel">✕</button>
+    <h3 id="dp-title">Détails du slot</h3>
+    <div class="dp-grid" id="dp-grid"></div>
+  </div>
+  <div id="overlay">
+    <div class="spinner"></div>
+    <p>Chargement des données…</p>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════
+const ALLEES = ['A','B','C','D','E','F'];
+const SLOTS_PER_ROW = 15;
+const LEVELS = 3;
+const CW = 34, CH = 20, CD = 16; // cube width, height, depth
+
+let products = [];
+let slots    = [];          // {alee, slot, level, prod|null}
+let faces    = [];          // sorted face list for painter
+let visibleSlots = new Set();
+
+let rotX = 0.42, rotY = 0.52;
+let zoom = 1.0;
+let dragging = false, lastMX = 0, lastMY = 0;
+let hoveredFace = null;
+let selectedProd = null;
+let filterStatus = 'all', filterType = 'all', filterAllee = 'all';
+
+// ═══════════════════════════════════════════════
+// COLORS
+// ═══════════════════════════════════════════════
+function cubeColors(prod) {
+  if (!prod) return null; // empty slot
+  const s = prod.statut;
+  if (s === 'Disponible' && prod.id_client)
+    return {top:'#3fb950',side:'#1a7f37',front:'#2da44e'};
+  if (s === 'Disponible')
+    return {top:'#388bfd',side:'#0d419d',front:'#1f6feb'};
+  if (s === 'Vendu')
+    return {top:'#f85149',side:'#8b1a1a',front:'#cf2626'};
+  if (s === 'Réservé')
+    return {top:'#e3b341',side:'#7d4e00',front:'#c49009'};
+  return {top:'#388bfd',side:'#0d419d',front:'#1f6feb'};
+}
+
+// ═══════════════════════════════════════════════
+// SLOT GRID BUILDER
+// ═══════════════════════════════════════════════
+function buildSlots() {
+  slots = [];
+  for (let ai = 0; ai < ALLEES.length; ai++) {
+    for (let si = 0; si < SLOTS_PER_ROW; si++) {
+      for (let li = 0; li < LEVELS; li++) {
+        slots.push({alee: ALLEES[ai], slot: si+1, level: li, prod: null,
+                    ai, si, li});
+      }
+    }
+  }
+}
+
+function assignProducts() {
+  slots.forEach(s => s.prod = null);
+  let idx = 0;
+  const vis = products.filter(p => matchFilter(p));
+  for (let ai = 0; ai < ALLEES.length && idx < vis.length; ai++) {
+    for (let si = 0; si < SLOTS_PER_ROW && idx < vis.length; si++) {
+      for (let li = 0; li < LEVELS && idx < vis.length; li++) {
+        const slot = slots.find(s => s.ai===ai && s.si===si && s.li===li);
+        if (slot) { slot.prod = vis[idx]; idx++; }
+      }
+    }
+  }
+}
+
+function matchFilter(p) {
+  if (filterStatus !== 'all' && p.statut !== filterStatus) return false;
+  if (filterType   !== 'all' && p.type_produit !== filterType) return false;
+  if (filterAllee  !== 'all') {
+    const ai = ALLEES.indexOf(filterAllee);
+    // We'll assign allees in order, so we can't easily filter here without re-mapping.
+    // Just allow all – allée filter applies at display level
+  }
+  return true;
+}
+
+// ═══════════════════════════════════════════════
+// 3D PROJECTION (isometric-like with rotation)
+// ═══════════════════════════════════════════════
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+
+function resize() {
+  const wrap = document.getElementById('canvas-wrap');
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  render();
+}
+
+function project(x3, y3, z3) {
+  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+  let x1 = x3*cosY + z3*sinY;
+  let z1 = -x3*sinY + z3*cosY;
+  let y1 = y3*cosX - z1*sinX;
+  let z2 = y3*sinX + z1*cosX;
+  const ZC = 800;
+  const sc = ZC/(z2+ZC) * 220 * zoom;
+  const cx = canvas.width/2, cy = canvas.height/2;
+  return [cx + x1*sc, cy + y1*sc];
+}
+
+// ═══════════════════════════════════════════════
+// CUBE FACE GENERATION
+// ═══════════════════════════════════════════════
+function cubeFaces(slot) {
+  const {ai, si, li} = slot;
+  // World position: spread allees along Z, slots along X, levels along -Y
+  const gapA = CW * 1.05;
+  const gapS = CW * 1.05;
+  const gapL = CH * 1.2;
+  const X = si * gapS * 0.7;
+  const Y = -li * gapL * 0.7;
+  const Z = ai * gapA * 0.7;
+
+  // 8 vertices of the cube
+  const hw=CW/2*0.5, hh=CH/2*0.5, hd=CD/2*0.5;
+  const v = [
+    [X-hw, Y-hh, Z-hd],[X+hw, Y-hh, Z-hd],
+    [X+hw, Y+hh, Z-hd],[X-hw, Y+hh, Z-hd],
+    [X-hw, Y-hh, Z+hd],[X+hw, Y-hh, Z+hd],
+    [X+hw, Y+hh, Z+hd],[X-hw, Y+hh, Z+hd]
+  ];
+  const p = v.map(([a,b,c]) => project(a,b,c));
+
+  const faces_list = [
+    {type:'top',   verts:[p[4],p[5],p[1],p[0]], sortZ: Z-hd, sortX: X, sortAi: ai, sortSi: si},
+    {type:'front', verts:[p[0],p[1],p[2],p[3]], sortZ: Z-hd, sortX: X, sortAi: ai, sortSi: si},
+    {type:'side',  verts:[p[1],p[5],p[6],p[2]], sortZ: Z,    sortX: X+hw, sortAi: ai, sortSi: si},
+  ];
+  return {slot, faces: faces_list, topVerts: faces_list[0].verts, world:{X,Y,Z}};
+}
+
+// ═══════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════
+function render() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Aisle labels
+  const drawn = [];
+  for (let ai = 0; ai < ALLEES.length; ai++) {
+    const labelSlot = slots.find(s=>s.ai===ai&&s.si===0&&s.li===LEVELS-1);
+    if (labelSlot) {
+      const {world} = cubeFaces(labelSlot);
+      const [lx,ly] = project(world.X-CW*0.5, world.Y-CH*1.2, world.Z);
+      ctx.fillStyle='#58a6ff';
+      ctx.font='bold 11px Segoe UI';
+      ctx.textAlign='center';
+      ctx.fillText('Allée '+ALLEES[ai], lx, ly);
+    }
+  }
+
+  // Build all cube data, sorted painter's algo: far to near
+  const cubeData = slots.map(s => cubeFaces(s));
+  cubeData.sort((a,b) => {
+    const da = -a.world.Z - a.world.X;
+    const db = -b.world.Z - b.world.X;
+    return da - db;
+  });
+
+  faceHitTests = [];
+
+  for (const {slot, faces: fl, topVerts} of cubeData) {
+    const skip = filterAllee !== 'all' && slot.alee !== filterAllee;
+    const col = cubeColors(slot.prod);
+    const isEmpty = !slot.prod;
+    const alpha = isEmpty ? 0.18 : (skip ? 0.1 : 1.0);
+
+    ctx.globalAlpha = alpha;
+    for (const face of fl) {
+      let fillColor;
+      if (isEmpty) {
+        fillColor = face.type==='top'?'#3a404a':face.type==='front'?'#2a3040':'#222832';
+      } else if (col) {
+        fillColor = face.type==='top'?col.top:face.type==='front'?col.front:col.side;
+      } else {
+        fillColor = '#333';
+      }
+      ctx.beginPath();
+      face.verts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      ctx.strokeStyle = '#30363d';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+
+    // highlight hover
+    if (hoveredFace && hoveredFace.slot === slot && !isEmpty) {
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      topVerts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+      ctx.closePath();
+      ctx.strokeStyle='#ffffff';
+      ctx.lineWidth=2;
+      ctx.stroke();
+    }
+
+    faceHitTests.push({slot, topVerts});
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ═══════════════════════════════════════════════
+// HIT TEST (ray-casting on TOP face polygon)
+// ═══════════════════════════════════════════════
+let faceHitTests = [];
+
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i=0,j=poly.length-1;i<poly.length;j=i++) {
+    const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+    if(((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+
+function hitTest(mx, my) {
+  for (let i=faceHitTests.length-1;i>=0;i--) {
+    const {slot, topVerts} = faceHitTests[i];
+    if (slot.prod && pointInPoly(mx,my,topVerts)) return slot;
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════
+// TOOLTIP
+// ═══════════════════════════════════════════════
+const tooltip = document.getElementById('tooltip');
+function statusClass(s){
+  if(s==='Disponible') return 'tt-status s-dispo';
+  if(s==='Vendu')      return 'tt-status s-vendu';
+  if(s==='Réservé')    return 'tt-status s-resa';
+  return 'tt-status s-bleu';
+}
+function showTooltip(slot, mx, my) {
+  const p = slot.prod;
+  let html=`<div class="tt-id">#${p.id_produit}</div>`;
+  html+=`<div><span class="${statusClass(p.statut)}">${p.statut}</span></div>`;
+  html+=`<div>Type : ${p.type_produit}</div>`;
+  html+=`<div>Poids : ${p.poids} kg</div>`;
+  html+=`<div>Prix : ${p.prix} DT</div>`;
+  if(p.id_client) html+=`<div>Client : ${p.id_client}</div>`;
+  html+=`<div>Emplacement : Allée ${slot.alee} / Slot ${slot.slot} / Niv. ${slot.level+1}</div>`;
+  tooltip.innerHTML=html;
+  tooltip.style.display='block';
+  let tx=mx+14, ty=my-10;
+  if(tx+230>canvas.width) tx=mx-240;
+  if(ty+160>canvas.height) ty=canvas.height-170;
+  tooltip.style.left=tx+'px';
+  tooltip.style.top=ty+'px';
+}
+function hideTooltip(){tooltip.style.display='none';}
+
+// ═══════════════════════════════════════════════
+// DETAIL PANEL
+// ═══════════════════════════════════════════════
+const detailPanel = document.getElementById('detail-panel');
+function showDetail(slot) {
+  const p = slot.prod;
+  selectedProd = p;
+  document.getElementById('dp-title').textContent =
+    `Allée ${slot.alee} — Slot ${slot.slot} — Niveau ${slot.level+1}`;
+  const grid = document.getElementById('dp-grid');
+  const items = [
+    ['ID Produit',    p.id_produit],
+    ['Type',          p.type_produit],
+    ['Statut',        p.statut],
+    ['Poids',         p.poids+' kg'],
+    ['Prix estimé',   p.prix+' DT'],
+    ['ID Client',     p.id_client||'—'],
+    ['Créé le',       p.date_creation||'—'],
+    ['Vendu le',      p.date_vente||'—'],
+  ];
+  grid.innerHTML = items.map(([l,v])=>
+    `<div class="dp-item"><div class="dp-label">${l}</div><div class="dp-value">${v}</div></div>`
+  ).join('');
+  detailPanel.style.display='block';
+}
+function hideDetail(){detailPanel.style.display='none'; selectedProd=null; render();}
+document.getElementById('btn-close-panel').onclick=hideDetail;
+
+// ═══════════════════════════════════════════════
+// MOUSE EVENTS
+// ═══════════════════════════════════════════════
+canvas.addEventListener('mousedown',e=>{dragging=true;lastMX=e.clientX;lastMY=e.clientY;});
+canvas.addEventListener('mouseup',e=>{
+  if(!dragging) return;
+  const dx=Math.abs(e.clientX-lastMX), dy=Math.abs(e.clientY-lastMY);
+  dragging=false;
+  if(dx<4&&dy<4){
+    const r=canvas.getBoundingClientRect();
+    const slot=hitTest(e.clientX-r.left, e.clientY-r.top);
+    if(slot) showDetail(slot); else hideDetail();
+  }
+});
+canvas.addEventListener('mouseleave',()=>{dragging=false;hideTooltip();hoveredFace=null;render();});
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect();
+  const mx=e.clientX-r.left, my=e.clientY-r.top;
+  if(dragging){
+    rotY += (e.clientX-lastMX)*0.008;
+    rotX += (e.clientY-lastMY)*0.008;
+    rotX=Math.max(-1.0,Math.min(1.2,rotX));
+    lastMX=e.clientX; lastMY=e.clientY;
+    render(); hideTooltip(); return;
+  }
+  const slot=hitTest(mx,my);
+  if(slot){
+    hoveredFace={slot};
+    showTooltip(slot,mx,my);
+    canvas.style.cursor='pointer';
+  } else {
+    hoveredFace=null;
+    hideTooltip();
+    canvas.style.cursor='default';
+  }
+  render();
+});
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  zoom *= e.deltaY<0 ? 1.08 : 0.93;
+  zoom=Math.max(0.3,Math.min(3,zoom));
+  document.getElementById('zoom-slider').value=Math.round(zoom*100);
+  render();
+},{passive:false});
+
+// ═══════════════════════════════════════════════
+// FILTERS
+// ═══════════════════════════════════════════════
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    filterStatus=btn.dataset.status;
+    assignProducts(); updateCounters(); render();
+  });
+});
+document.getElementById('sel-type').onchange=e=>{filterType=e.target.value;assignProducts();render();};
+document.getElementById('sel-allee').onchange=e=>{filterAllee=e.target.value;render();};
+document.getElementById('zoom-slider').oninput=e=>{zoom=e.target.value/100;render();};
+
+// populate allée select
+ALLEES.forEach(a=>{
+  const o=document.createElement('option');
+  o.value=a; o.textContent='Allée '+a;
+  document.getElementById('sel-allee').appendChild(o);
+});
+
+// ═══════════════════════════════════════════════
+// COUNTERS
+// ═══════════════════════════════════════════════
+function updateCounters() {
+  const tot=products.length;
+  const dispo=products.filter(p=>p.statut==='Disponible').length;
+  const vendu=products.filter(p=>p.statut==='Vendu').length;
+  const resa=products.filter(p=>p.statut==='Réservé').length;
+  document.getElementById('cnt-total').textContent=tot;
+  document.getElementById('cnt-dispo').textContent=dispo;
+  document.getElementById('cnt-vendu').textContent=vendu;
+  document.getElementById('cnt-resa').textContent=resa;
+  document.getElementById('taux').textContent=tot?Math.round(dispo/tot*100):0;
+}
+
+function populateTypeSelect() {
+  const types=[...new Set(products.map(p=>p.type_produit))].sort();
+  const sel=document.getElementById('sel-type');
+  while(sel.options.length>1) sel.remove(1);
+  types.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});
+}
+
+// ═══════════════════════════════════════════════
+// PUBLIC API
+// ═══════════════════════════════════════════════
+function loadProducts(data) {
+  document.getElementById('overlay').style.display='none';
+  products = data || [];
+  populateTypeSelect();
+  updateCounters();
+  buildSlots();
+  assignProducts();
+  render();
+}
+
+function updateProduct(prod) {
+  const idx=products.findIndex(p=>p.id_produit===prod.id_produit);
+  if(idx>=0) products[idx]=prod; else products.push(prod);
+  updateCounters();
+  buildSlots();
+  assignProducts();
+  render();
+}
+
+function removeProduct(id) {
+  products=products.filter(p=>p.id_produit!==id);
+  updateCounters();
+  buildSlots();
+  assignProducts();
+  render();
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+buildSlots();
+window.addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>
